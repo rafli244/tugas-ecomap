@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {convertSurvey,validateRoads,collection} from '../src/data.js';
+import {analyze} from '../src/analysis.js';
+const get=name=>JSON.parse(readFileSync(new URL('../public/data/'+name,import.meta.url),'utf8'));
+const result=analyze(convertSurvey(get('survey(1).json')),validateRoads(get('export.geojson')));
+const out=new URL('../docs/',import.meta.url);mkdirSync(out,{recursive:true});
+const csv=[['OID','Nama','Kategori','Longitude','Latitude','Kepadatan (titik)','TPS terdekat','Jarak TPS (m)','Jalan terdekat','Jarak jalan (m)','Prioritas','Alasan'],...result.features.map(({properties:p,geometry:g})=>[p.OID,p.Name,p.category,...g.coordinates,p.count,p.nearestTPS,p.distanceTPS.toFixed(2),p.nearestRoad,p.distanceRoad.toFixed(2),p.priority,p.reason])];
+writeFileSync(new URL('hasil-analisis.csv',out),'\ufeff'+csv.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'));
+writeFileSync(new URL('hasil-analisis.geojson',out),JSON.stringify(collection(result.features),null,2));
+writeFileSync(new URL('ringkasan-analisis.json',out),JSON.stringify({params:result.params,stats:result.stats},null,2));
+console.log(result.stats);
